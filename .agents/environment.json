@@ -1,0 +1,3 @@
+{
+  "install": "bash -lc 'command -v rustup >/dev/null || curl --proto =https --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1; export PATH=\"$HOME/.cargo/bin:$PATH\"; rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy; rustup default 1.100.1; rustup target add wasm32-unknown-unknown; command -v wasm-bindgen >/dev/null || cargo install wasm-bindgen-cli --version 0.2.130 --locked'"
+}
