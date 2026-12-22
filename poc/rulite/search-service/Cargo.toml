@@ -1,0 +1,19 @@
+[package]
+name = "dataverse-rulite-search"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "PoC 1A: External semantic/hybrid search service for Harvard Dataverse backed by rulite-vec"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+rulite-vec = { git = "https://github.com/AIKitLLC/rul-sqlite", rev = "51e2ce9ec78bc003a97ba8c9ca7770ad9a7b92cf" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

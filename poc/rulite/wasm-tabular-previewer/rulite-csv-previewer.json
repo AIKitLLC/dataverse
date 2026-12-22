@@ -1,0 +1,43 @@
+{
+  "displayName": "Rulite WASM CSV Previewer",
+  "description": "Zero-backend client-side CSV previewer and analytical explorer powered by rul-sqlite-wasm. Runs inside Dataverse file-page iframes with no COOP/COEP headers or SharedArrayBuffer required.",
+  "toolName": "ruliteCsvPreviewer",
+  "scope": "file",
+  "types": [
+    "preview",
+    "explore"
+  ],
+  "toolUrl": "https://example.org/dataverse-rulite-previewer/index.html",
+  "contentType": "text/csv",
+  "httpMethod": "GET",
+  "toolParameters": {
+    "queryParameters": [
+      {
+        "fileId": "{fileId}"
+      },
+      {
+        "siteUrl": "{siteUrl}"
+      },
+      {
+        "datasetPid": "{datasetPid}"
+      },
+      {
+        "locale": "{localeCode}"
+      }
+    ]
+  },
+  "allowedApiCalls": [
+    {
+      "name": "retrieveDataFile",
+      "httpMethod": "GET",
+      "urlTemplate": "/api/v1/access/datafile/{fileId}",
+      "timeOut": 60
+    },
+    {
+      "name": "retrieveFileMetadata",
+      "httpMethod": "GET",
+      "urlTemplate": "/api/v1/files/{fileId}/metadata",
+      "timeOut": 60
+    }
+  ]
+}

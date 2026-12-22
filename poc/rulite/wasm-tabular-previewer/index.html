@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rulite WASM Tabular Previewer — Harvard Dataverse External Tool</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --card: #ffffff;
+      --border: #dfe3ea;
+      --text: #1c2430;
+      --muted: #5a6577;
+      --accent: #a51c30; /* Harvard Dataverse crimson */
+      --accent-soft: #f9ecef;
+      --ok-bg: #e7f6ec;
+      --ok-fg: #146c2e;
+      --err-bg: #fdecec;
+      --err-fg: #a51c30;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.875rem; margin-top: 2px; }
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: #b7e4c7; }
+    .badge.err { background: var(--err-bg); color: var(--err-fg); border-color: #f5c2c7; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 0.95rem;
+      margin: 0 0 10px 0;
+      color: var(--text);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    label { font-size: 0.84rem; color: var(--muted); }
+    select, input[type="number"], input[type="text"], button {
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .notice {
+      background: #fff8e6;
+      border: 1px solid #f0d58c;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+    .error {
+      background: var(--err-bg);
+      border: 1px solid #f5c2c7;
+      color: var(--err-fg);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      margin-bottom: 12px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .metric {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      background: #fbfcfd;
+    }
+    .metric .k { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .metric .v { font-size: 1.1rem; font-weight: 700; margin: 3px 0; }
+    .metric .s { font-size: 0.76rem; color: var(--muted); }
+    .out-line {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: #f3f5f8;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { background: #f3f5f8; font-weight: 600; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .bar-wrap { width: 100px; height: 8px; background: #eceff4; border-radius: 4px; overflow: hidden; }
+    .bar { height: 100%; background: var(--accent); }
+    .tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+    .scroll { overflow-x: auto; max-height: 300px; overflow-y: auto; }
+    footer { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Rulite WASM Tabular Previewer</h1>
+        <div id="sourceLabel" class="sub">Initializing client-side WebAssembly engine…</div>
+      </div>
+      <span id="statusBadge" class="badge">Loading…</span>
+    </header>
+
+    <div id="corsNotice" class="notice" hidden>
+      <strong>Dataverse CORS notice:</strong> Browser-based external tools fetch tabular files directly from the Dataverse API.
+      Ensure <code>dataverse.cors</code> allows this previewer origin (see <code>doc/sphinx-guides/source/api/external-tools.rst</code>).
+      No COOP/COEP headers or <code>SharedArrayBuffer</code> are required, so this tool embeds directly in file-page <code>&lt;iframe&gt;</code>s.
+    </div>
+    <div id="errorBanner" class="error" hidden></div>
+
+    <div class="card">
+      <div class="toolbar">
+        <label for="fileInput"><strong>Load local .tab / .csv:</strong></label>
+        <input id="fileInput" type="file" accept=".tab,.tsv,.csv,text/tab-separated-values,text/csv">
+        <button id="loadSampleBtn" class="secondary" type="button">Load Built-in sample.tab</button>
+        <label for="valColSelect">Value column:</label>
+        <select id="valColSelect"></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Column Aggregates (rul-sqlite-wasm)</h2>
+      <div id="metricsGrid" class="metrics"></div>
+    </div>
+
+    <div class="card">
+      <h2>Numeric Filter (<code>filter_count_sum</code>)</h2>
+      <div class="toolbar">
+        <label for="filterColSelect">Column</label>
+        <select id="filterColSelect"></select>
+        <select id="filterPredSelect">
+          <option value="gt">&gt; (gt)</option>
+          <option value="ge">&gt;= (ge)</option>
+          <option value="lt">&lt; (lt)</option>
+          <option value="le">&lt;= (le)</option>
+          <option value="eq">== (eq)</option>
+          <option value="ne">!= (ne)</option>
+        </select>
+        <input id="filterThrInput" type="number" step="any" value="0">
+        <button id="runFilterBtn" type="button">Run Filter</button>
+      </div>
+      <div id="filterOut" class="out-line">—</div>
+    </div>
+
+    <div class="card">
+      <h2>Primary-Key Index Lookup (<code>range_count_sum</code> &amp; <code>point</code>)</h2>
+      <div class="toolbar">
+        <label>Range [lo, hi):</label>
+        <input id="pkLoInput" type="number" step="any" style="width:90px">
+        <input id="pkHiInput" type="number" step="any" style="width:90px">
+        <button id="runRangeBtn" type="button">Range Query</button>
+        <label style="margin-left:10px">Point key:</label>
+        <input id="pkPointInput" type="number" step="any" style="width:90px">
+        <button id="runPointBtn" class="secondary" type="button">Point Lookup</button>
+      </div>
+      <div id="pkOut" class="out-line">—</div>
+    </div>
+
+    <div class="card">
+      <h2>GROUP BY Facets (<code>group_by</code>)</h2>
+      <div class="toolbar" style="margin-bottom:8px">
+        <label for="groupColSelect">Group by</label>
+        <select id="groupColSelect"></select>
+        <label for="groupValSelect">Sum column</label>
+        <select id="groupValSelect"></select>
+        <button id="runGroupBtn" type="button">Recompute Facets</button>
+        <span id="groupMeta" class="sub"></span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Group</th><th class="num">Count</th><th class="num">Sum</th><th class="num">Avg</th><th>Share</th></tr>
+          </thead>
+          <tbody id="groupTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Detected Schema &amp; Sample Rows (first 25)</h2>
+      <div class="scroll" style="margin-bottom:10px">
+        <table>
+          <thead><tr><th>#</th><th>Column</th><th>Encoding</th><th>Summary</th></tr></thead>
+          <tbody id="schemaTableBody"></tbody>
+        </table>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead id="previewHead"></thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      Powered by <code>rul-sqlite-wasm</code> (<code>AIKitLLC/rul-sqlite</code> @ <code>51e2ce9ec78bc003a97ba8c9ca7770ad9a7b92cf</code>) ·
+      All columns execute locally in your browser as IEEE-754 <code>Float64Array</code>s (no server round-trips, no COOP/COEP required).
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
